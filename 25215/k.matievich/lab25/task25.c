@@ -2,7 +2,6 @@
 #include <string.h>
 #include <limits.h>
 #include <ctype.h>
-#include <stdio.h>
 
 
 
@@ -10,13 +9,24 @@ int main() {
 
     int pipefd[2];
 
-    pipe(pipefd);
+    int status = pipe(pipefd);
+
+    if (status == -1) {
+        write(2, "Pipe is not opened\n", strlen("Pipe is not opened\n"));
+        return 1;
+    }
 
     pid_t pid = fork();
 
+    if (pid == -1) {
+        write(2, "Fork failed\n", strlen("Fork failed\n"));
+        return 1;
+    }
+
     if (pid == 0) {
 
-        write(pipefd[1], "Message with DIFFERENT ReGiStErS\n", strlen("Message with DIFFERENT ReGiStErS\n"));
+        char message[] = "Message with DIFFERENT ReGiStErS\n";
+        write(pipefd[1], message, strlen(message));
 
     } else {
 
@@ -24,19 +34,19 @@ int main() {
 
         int count = read(pipefd[0], buf, PIPE_BUF - 1);
 
-        buf[count] = '\0';
+        if (count > 0) {
+            buf[count] = '\0';
 
-        int i = 0;
-        while (buf[i] != '\0') {
-            buf[i] = toupper(buf[i]);
-            i++;
+            for (int i = 0; i < count; i++) {
+                buf[i] = toupper(buf[i]);
+            }
+
+            write(0, buf, count + 1);
+        } else {
+            write(2, "Reading error\n", strlen("Reading error\n"));
         }
 
-        write(0, buf, count+1);
     }
-
-
-
 
     return 0;
 }
